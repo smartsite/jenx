@@ -4,6 +4,7 @@
 (() => {
     const API_LIST = "/api/build-list.php";
     const API_STATUS = "/api/build-status.php?request_id=";
+    const API_BUILD_ACTION = "/api/build-action.php";
     const REFRESH_INTERVAL = 30000;
 
     const ACTIVE_STATES = new Set([
@@ -30,6 +31,10 @@
     const elements = {
         connection: document.querySelector("#connection"),
         refresh: document.querySelector("#refresh"),
+        buildReleaseTag: document.querySelector("#build-release-tag"),
+        buildSourceCommit: document.querySelector("#build-source-commit"),
+        buildSubmit: document.querySelector("#build-submit"),
+        buildActionMessage: document.querySelector("#build-action-message"),
         total: document.querySelector("#total-builds"),
         successful: document.querySelector("#successful-builds"),
         active: document.querySelector("#active-builds"),
@@ -50,6 +55,7 @@
         navLinks: document.querySelectorAll(".nav-link"),
         deploymentCards: document.querySelectorAll(".deployment-card"),
         deploymentHistory: document.querySelector("#deployment-history"),
+        buildForm: document.querySelector("#build-form"),
         views: {
             releases: document.querySelector("#view-releases"),
             deployments: document.querySelector("#view-deployments"),
@@ -666,6 +672,93 @@
             `Showing ${filtered.length} of ${builds.length} loaded build records.`;
     }
 
+    async function submitBuild(event) {
+        event.preventDefault();
+
+        clearError();
+
+        const releaseTag = elements.buildReleaseTag.value.trim();
+        const sourceCommit = elements.buildSourceCommit.value.trim().toLowerCase();
+
+        if (!releaseTag || !sourceCommit) {
+            showError("Release tag and source commit are required.");
+            return;
+        }
+
+        elements.buildSubmit.disabled = true;
+        elements.buildActionMessage.hidden = false;
+        elements.buildActionMessage.textContent = "Submitting build request…";
+        setConnection("Build request in progress…");
+
+        try {
+            const response = await fetch(API_BUILD_ACTION, {
+                method: "POST",
+                cache: "no-store",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify({
+                    action: "build",
+                    release_tag: releaseTag,
+                    source_commit: sourceCommit
+                })
+            });
+
+            let data;
+
+            try {
+                data = await response.json();
+            } catch (error) {
+                throw new Error(
+                    `Build action returned HTTP ${response.status} without valid JSON.`
+                );
+            }
+
+            if (!response.ok || data.ok !== true) {
+                const message =
+                    data?.error?.message
+                    || `Build request failed (HTTP ${response.status}).`;
+
+                throw new Error(message);
+            }
+
+            const requestId =
+                data.request_id
+                || data.operation?.request_id
+                || data.build?.request_id
+                || (() => {
+                    const match = String(data.output || "").match(
+                        /(?:^|\n)Request ID:\s*([0-9a-f-]{36})(?:\n|$)/i
+                    );
+                    return match ? match[1] : "unknown";
+                })();
+
+            elements.buildActionMessage.textContent =
+                `Build request accepted. Request ID: ${requestId}`;
+
+            setConnection("Connected");
+
+            elements.buildReleaseTag.value = "";
+            elements.buildSourceCommit.value = "";
+
+            await loadBuilds();
+
+            if (requestId !== "unknown") {
+                await selectBuild(requestId);
+            }
+        } catch (error) {
+            setConnection("Connected");
+
+            elements.buildActionMessage.textContent =
+                error.message || "Unable to submit build request.";
+
+            showError(error.message || "Build request failed.");
+        } finally {
+            elements.buildSubmit.disabled = false;
+        }
+    }
+
     async function loadBuilds() {
         if (loading) return;
 
@@ -871,6 +964,7 @@
         loadBuilds();
         loadDeploymentStatus();
     });
+    elements.buildForm.addEventListener("submit", submitBuild);
     elements.search.addEventListener("input", renderBuilds);
     elements.statusFilter.addEventListener("change", renderBuilds);
     elements.typeFilter.addEventListener("change", renderBuilds);

@@ -25,9 +25,9 @@ const EXIT_UNRESOLVED  = 5;
 
 const FOUNDD_IMAGE = 'ghcr.io/humnn-innovations/foundd';
 const FOUNDD_HEALTH_URLS = [
-    'dev'  => 'https://dev.founddmatch.com/api/health',
-    'uat'  => 'https://uat.founddmatch.com/api/health',
-    'prod' => 'https://founddmatch.com/api/health',
+    'dev'  => 'https://dev.foundd/api/health',
+    'uat'  => 'https://uat.foundd/api/health',
+    'prod' => 'https://foundd/api/health',
 ];
 
 $baseDir = getenv('JENX_FOUNDD_BASE_DIR');
@@ -563,7 +563,7 @@ function waitForContainerHealthy(
         $inspect = inspectContainer($containerId);
         $lastObserved = extractObservedState($inspect);
 
-       if ($lastObserved['container_state'] === 'running') {
+        if ($lastObserved['container_state'] === 'running') {
             if (checkApplicationHealth($environment)) {
                 return [
                     ...$lastObserved,
@@ -573,15 +573,20 @@ function waitForContainerHealthy(
         }
 
         if ($lastObserved['container_state'] === 'exited') {
-            return $lastObserved;
+            return [
+                ...$lastObserved,
+                'application_healthy' => false,
+            ];
         }
 
         sleep(2);
     } while (time() < $deadline);
 
-    return $lastObserved;
+    return [
+        ...$lastObserved,
+        'application_healthy' => false,
+    ];
 }
-
 
 /*
  * Main

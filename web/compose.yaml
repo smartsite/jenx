@@ -13,3 +13,12 @@ services:
       - /run/jenx:/run/jenx
 
     restart: unless-stopped
+
+    networks:
+      - web
+      - foundd-proxy
+
+networks:
+  web:
+  foundd-proxy:
+    external: true

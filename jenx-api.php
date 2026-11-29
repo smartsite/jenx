@@ -25,6 +25,7 @@ Usage:
   php jenx-api.php promote <source-env> <target-env> [--confirm-prod]
   php jenx-api.php rollback <env> [--confirm-prod]
   php jenx-api.php status
+  php jenx-api.php build <release-tag> <full-source-commit-sha>
   php jenx-api.php build-list
 
 TXT);
@@ -134,6 +135,23 @@ switch ($command) {
             JENX_ENV_CLI,
             'status',
             '--json',
+        ];
+        break;
+
+    case 'build':
+        if (
+            !isset($args[1], $args[2])
+            || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/', $args[1])
+            || !preg_match('/^[0-9a-f]{40}$/', strtolower($args[2]))
+            || count($args) !== 3
+        ) {
+            jenxApiUsage();
+        }
+
+        $commandArgs = [
+            __DIR__ . '/jenx-build.php',
+            $args[1],
+            strtolower($args[2]),
         ];
         break;
 

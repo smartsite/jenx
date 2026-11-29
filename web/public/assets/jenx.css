@@ -631,3 +631,88 @@ tbody tr.selected {
     cursor: not-allowed;
     opacity: 0.5;
 }
+
+/* Build action controls */
+
+.build-action-panel {
+    margin-bottom: 24px;
+}
+
+.build-form {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(320px, 2fr) auto;
+    align-items: end;
+    gap: 14px;
+    padding: 0 24px 20px;
+}
+
+.build-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.build-form input {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 11px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    outline-offset: 2px;
+}
+
+.build-form input:focus {
+    border-color: var(--accent);
+    outline-color: var(--accent);
+}
+
+.build-form-action {
+    display: flex;
+    align-items: flex-end;
+}
+
+.button.primary {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.button.primary:hover {
+    opacity: 0.9;
+}
+
+.button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.build-action-message {
+    margin: 0 24px 20px;
+    padding: 12px 14px;
+    border-radius: 7px;
+    color: var(--text);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+    .build-form {
+        grid-template-columns: 1fr;
+    }
+
+    .build-form-action {
+        align-items: stretch;
+    }
+
+    .build-form-action .button {
+        width: 100%;
+    }
+}

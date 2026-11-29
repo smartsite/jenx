@@ -116,6 +116,10 @@ function jenxBuildStateEnsureDirectory(): void
  * Acquire an exclusive per-request lock.
  * The caller must release the returned handle in a finally block.
  */
+/**
+ * Acquire an exclusive per-request lock.
+ * The caller must release the returned handle in a finally block.
+ */
 function jenxBuildStateLock(string $requestId)
 {
     jenxBuildStateEnsureDirectory();
@@ -127,10 +131,37 @@ function jenxBuildStateLock(string $requestId)
         throw new RuntimeException('Build state lock must not be a symlink.');
     }
 
-    $handle = fopen($lockPath, 'c');
+    /*
+     * Create the lock with write permission for the state-directory group.
+     * The controller runs as root, but the collector runs as www-data.
+     *
+     * The previous implementation opened the file with fopen(..., 'c')
+     * before chmod(), allowing the process umask to create it as 0644.
+     * The collector could then read the directory entry but could not open
+     * the lock for writing.
+     */
+    $previousUmask = umask(0007);
+
+    try {
+        $handle = fopen($lockPath, 'c');
+    } finally {
+        umask($previousUmask);
+    }
 
     if ($handle === false) {
         throw new RuntimeException('Could not open build state lock.');
+    }
+
+    $directoryGroup = filegroup(JENX_BUILD_STATE_DIRECTORY);
+
+    if ($directoryGroup === false || !chgrp($lockPath, $directoryGroup)) {
+        fclose($handle);
+        throw new RuntimeException('Could not set build state lock group.');
+    }
+
+    if (!chmod($lockPath, 0660)) {
+        fclose($handle);
+        throw new RuntimeException('Could not set build state lock permissions.');
     }
 
     if (!flock($handle, LOCK_EX)) {
@@ -210,7 +241,13 @@ function jenxBuildStateWriteLocked(string $requestId, array $record): void
         }
 
         if (!chmod($temporaryPath, 0640)) {
-            throw new RuntimeException('Could not set build state file permissions.');
+                throw new RuntimeException('Could not set build state file permissions.');
+        }
+
+        $directoryGroup = filegroup($directory);
+
+        if ($directoryGroup === false || !chgrp($temporaryPath, $directoryGroup)) {
+            throw new RuntimeException('Could not set build state file group.');
         }
 
         if (!rename($temporaryPath, $path)) {

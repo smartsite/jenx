@@ -43,10 +43,56 @@
                     <p class="eyebrow">PORTABLE RELEASE PIPELINE</p>
                     <h2>Build dashboard</h2>
                     <p class="muted">
-                        Read-only view of build requests and verified results.
+                        Create and monitor immutable release builds.
                     </p>
                 </div>
-                <span class="readonly-label">READ ONLY</span>
+            </section>
+
+            <section class="panel build-action-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Build release</h3>
+                        <p class="muted">
+                            Submit a release tag and the exact portable source commit.
+                            Jen-X performs the release validation before dispatching the build.
+                        </p>
+                    </div>
+                </div>
+
+                <form id="build-form" class="build-form">
+                    <label>
+                        <span>Release tag</span>
+                        <input
+                            id="build-release-tag"
+                            type="text"
+                            name="release_tag"
+                            placeholder="v0.1.9"
+                            autocomplete="off"
+                            required
+                        >
+                    </label>
+
+                    <label>
+                        <span>Source commit</span>
+                        <input
+                            id="build-source-commit"
+                            type="text"
+                            name="source_commit"
+                            placeholder="40-character portable commit SHA"
+                            autocomplete="off"
+                            spellcheck="false"
+                            required
+                        >
+                    </label>
+
+                    <div class="build-form-action">
+                        <button id="build-submit" class="button primary" type="submit">
+                            Build release
+                        </button>
+                    </div>
+                </form>
+
+                <div id="build-action-message" class="build-action-message" hidden></div>
             </section>
 
             <section class="summary-grid" aria-label="Build summary">
@@ -310,9 +356,9 @@
             </section>
         </section>           
 
-        <footer class="footer">
+       <footer class="footer">
             <span>Jen-X · Local build controller</span>
-            <span>Read-only · No build actions available</span>
+            <span>Builds require release tag and portable source commit</span>
         </footer>
        
     </main>

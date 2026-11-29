@@ -13,6 +13,7 @@ services:
       - /opt/foundd:/opt/foundd
       - ./state:/var/www/jenx/state
       - /etc/jenx/docker-config.json:/root/.docker/config.json:ro
+      - /etc/jenx/jenx.env:/etc/jenx/jenx.env:ro
 
     environment:
       JENX_ENV_STATE_DIRECTORY: /var/www/jenx/state/environments
