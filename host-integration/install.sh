@@ -22,10 +22,21 @@ echo
 # ---------------------------------------------------------------------------
 
 required_files=(
-    "${PREFIX}/usr/local/sbin/jenx-web-gateway.php"
-    "${PREFIX}/usr/local/sbin/jenx-web-bridge"
-    "${PREFIX}/etc/systemd/system/jenx-web-gateway.service"
-    "${PREFIX}/sudoers.d/jenx-web"
+    install -o root -g root -m 0755 \
+        "${PREFIX}/usr/local/sbin/jenx-web-gateway.php" \
+        /usr/local/sbin/jenx-web-gateway.php
+
+    install -o root -g root -m 0755 \
+        "${PREFIX}/usr/local/sbin/jenx-web-bridge" \
+        /usr/local/sbin/jenx-web-bridge
+
+    install -o root -g root -m 0644 \
+        "${PREFIX}/etc/systemd/system/jenx-web-gateway.service" \
+        /etc/systemd/system/jenx-web-gateway.service
+
+    install -o root -g root -m 0440 \
+        "${PREFIX}/sudoers.d/jenx-web-bridge" \
+        /etc/sudoers.d/jenx-web-bridge
 )
 
 for file in "${required_files[@]}"; do
@@ -70,11 +81,11 @@ install -o root -g root -m 0644
 # ---------------------------------------------------------------------------
 
 install -o root -g root -m 0440
-    "${PREFIX}/sudoers.d/jenx-web"
-    /etc/sudoers.d/jenx-web
+    "${PREFIX}/sudoers.d/jenx-web-bridge"
+    /etc/sudoers.d/jenx-web-bridge
 
 # Validate sudoers before continuing.
-if ! visudo -cf /etc/sudoers.d/jenx-web >/dev/null; then
+if ! visudo -cf /etc/sudoers.d/jenx-web-bridge >/dev/null; then
     echo "ERROR: Installed sudoers file failed validation." >&2
     exit 1
 fi
