@@ -17,26 +17,16 @@ echo "Installing Jen-X host integration..."
 echo "Repository: ${REPO_ROOT}"
 echo
 
+
 # ---------------------------------------------------------------------------
 # Required source files
 # ---------------------------------------------------------------------------
 
 required_files=(
-    install -o root -g root -m 0755 \
-        "${PREFIX}/usr/local/sbin/jenx-web-gateway.php" \
-        /usr/local/sbin/jenx-web-gateway.php
-
-    install -o root -g root -m 0755 \
-        "${PREFIX}/usr/local/sbin/jenx-web-bridge" \
-        /usr/local/sbin/jenx-web-bridge
-
-    install -o root -g root -m 0644 \
-        "${PREFIX}/etc/systemd/system/jenx-web-gateway.service" \
-        /etc/systemd/system/jenx-web-gateway.service
-
-    install -o root -g root -m 0440 \
-        "${PREFIX}/sudoers.d/jenx-web-bridge" \
-        /etc/sudoers.d/jenx-web-bridge
+    "${PREFIX}/usr/local/sbin/jenx-web-gateway.php"
+    "${PREFIX}/usr/local/sbin/jenx-web-bridge"
+    "${PREFIX}/etc/systemd/system/jenx-web-gateway.service"
+    "${PREFIX}/sudoers.d/jenx-web-bridge"
 )
 
 for file in "${required_files[@]}"; do
@@ -60,29 +50,30 @@ install -d -m 0755 /run/jenx
 # Install host scripts
 # ---------------------------------------------------------------------------
 
-install -o root -g root -m 0755
-    "${PREFIX}/usr/local/sbin/jenx-web-gateway.php"
+install -o root -g root -m 0755 \
+    "${PREFIX}/usr/local/sbin/jenx-web-gateway.php" \
     /usr/local/sbin/jenx-web-gateway.php
 
-install -o root -g root -m 0755
-    "${PREFIX}/usr/local/sbin/jenx-web-bridge"
+install -o root -g root -m 0755 \
+    "${PREFIX}/usr/local/sbin/jenx-web-bridge" \
     /usr/local/sbin/jenx-web-bridge
 
 # ---------------------------------------------------------------------------
 # Install systemd unit
 # ---------------------------------------------------------------------------
 
-install -o root -g root -m 0644
-    "${PREFIX}/etc/systemd/system/jenx-web-gateway.service"
+install -o root -g root -m 0644 \
+    "${PREFIX}/etc/systemd/system/jenx-web-gateway.service" \
     /etc/systemd/system/jenx-web-gateway.service
 
 # ---------------------------------------------------------------------------
 # Install sudoers configuration
 # ---------------------------------------------------------------------------
 
-install -o root -g root -m 0440
-    "${PREFIX}/sudoers.d/jenx-web-bridge"
+install -o root -g root -m 0440 \
+    "${PREFIX}/sudoers.d/jenx-web-bridge" \
     /etc/sudoers.d/jenx-web-bridge
+
 
 # Validate sudoers before continuing.
 if ! visudo -cf /etc/sudoers.d/jenx-web-bridge >/dev/null; then
