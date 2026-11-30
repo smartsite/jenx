@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+cd /var/www/jenx
+
+exec /usr/bin/docker compose run --rm jenx \
+    /var/www/jenx/jenx-api.php "$@"
