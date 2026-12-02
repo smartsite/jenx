@@ -267,15 +267,65 @@ function jenxEnvRunDeploymentAdapter(
         throw new RuntimeException('Unable to start deployment adapter.');
     }
 
+
     fclose($pipes[0]);
 
-    $stdout = stream_get_contents($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
+    $stdout = '';
+    $stderr = '';
 
-    fclose($pipes[1]);
-    fclose($pipes[2]);
+    stream_set_blocking($pipes[1], false);
+    stream_set_blocking($pipes[2], false);
 
-    $exitCode = proc_close($process);
+    while (true) {
+        $read = [];
+
+        if (!feof($pipes[1])) {
+            $read[] = $pipes[1];
+        }
+
+        if (!feof($pipes[2])) {
+            $read[] = $pipes[2];
+        }
+
+        if ($read !== []) {
+            $write = null;
+            $except = null;
+
+            $ready = stream_select($read, $write, $except, 1);
+
+            if ($ready === false) {
+                break;
+            }
+
+            foreach ($read as $pipe) {
+                $data = fread($pipe, 8192);
+
+                if ($data !== false && $data !== '') {
+                    if ($pipe === $pipes[1]) {
+                        $stdout .= $data;
+                    } else {
+                        $stderr .= $data;
+                    }
+                }
+            }
+        }
+
+        $status = proc_get_status($process);
+
+        if (
+            !$status['running']
+            && feof($pipes[1])
+            && feof($pipes[2])
+        ) {
+            break;
+        }
+    }
+
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        $exitCode = proc_close($process);
+
 
     if ($stdout === false || trim($stdout) === '') {
         throw new RuntimeException(

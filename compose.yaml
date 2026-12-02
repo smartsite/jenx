@@ -8,6 +8,9 @@ services:
 
     working_dir: /var/www/jenx
 
+    env_file:
+      - /etc/jenx/jenx.env
+
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /opt/foundd:/opt/foundd
@@ -19,5 +22,10 @@ services:
       JENX_ENV_STATE_DIRECTORY: /var/www/jenx/state/environments
       JENX_BUILD_STATE_DIRECTORY: /var/www/jenx/state/builds
       JENX_FOUNDD_BASE_DIR: /opt/foundd
+
+    extra_hosts:
+      dev.foundd: host-gateway
+      uat.foundd: host-gateway
+      foundd: host-gateway
 
     init: true

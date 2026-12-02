@@ -24,10 +24,26 @@ const EXIT_FAILED      = 4;
 const EXIT_UNRESOLVED  = 5;
 
 const FOUNDD_IMAGE = 'ghcr.io/humnn-innovations/foundd';
-const FOUNDD_HEALTH_URLS = [
-    'dev'  => 'https://dev.foundd/api/health',
-    'uat'  => 'https://uat.foundd/api/health',
-    'prod' => 'https://foundd/api/health',
+
+$founddScheme = getenv('JENX_FOUNDD_SCHEME');
+$founddDomain = getenv('JENX_FOUNDD_DOMAIN');
+
+if (
+    $founddScheme === false ||
+    trim($founddScheme) === '' ||
+    $founddDomain === false ||
+    trim($founddDomain) === ''
+) {
+    throw new RuntimeException('JENX_FOUNDD_SCHEME and JENX_FOUNDD_DOMAIN must be configured');
+}
+
+$founddScheme = rtrim(trim($founddScheme), ':/');
+$founddDomain = rtrim(trim($founddDomain), '/');
+
+$founddHealthUrls = [
+    'dev'  => "{$founddScheme}://dev.{$founddDomain}/api/health",
+    'uat'  => "{$founddScheme}://uat.{$founddDomain}/api/health",
+    'prod' => "{$founddScheme}://{$founddDomain}/api/health",
 ];
 
 $baseDir = getenv('JENX_FOUNDD_BASE_DIR');
@@ -153,38 +169,49 @@ function runCommand(
 
     $commandLine = implode(' ', $escaped);
 
-    $descriptorSpec = [
-        0 => ['pipe', 'r'],
-        1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
-    ];
+    $stdoutFile = tempnam(sys_get_temp_dir(), 'jenx-out-');
+    $stderrFile = tempnam(sys_get_temp_dir(), 'jenx-err-');
 
-    $process = proc_open(
-        $commandLine,
-        $descriptorSpec,
-        $pipes,
-        $cwd
-    );
+    if ($stdoutFile === false || $stderrFile === false) {
+        if ($stdoutFile !== false) {
+            @unlink($stdoutFile);
+        }
 
-    if (!is_resource($process)) {
+        if ($stderrFile !== false) {
+            @unlink($stderrFile);
+        }
+
         $output = [];
         $exitCode = -1;
+
         return false;
     }
 
-    fclose($pipes[0]);
+    $cwdPrefix = '';
 
-    $stdout = stream_get_contents($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
+    if ($cwd !== null && trim($cwd) !== '') {
+        $cwdPrefix = 'cd ' . escapeshellarg($cwd) . ' && ';
+    }
 
-    fclose($pipes[1]);
-    fclose($pipes[2]);
+    $fullCommand =
+        $cwdPrefix .
+        $commandLine .
+        ' > ' . escapeshellarg($stdoutFile) .
+        ' 2> ' . escapeshellarg($stderrFile);
 
-    $exitCode = proc_close($process);
+    $lines = [];
+
+    exec($fullCommand, $lines, $exitCode);
+
+    $stdout = file_get_contents($stdoutFile);
+    $stderr = file_get_contents($stderrFile);
+
+    @unlink($stdoutFile);
+    @unlink($stderrFile);
 
     $output = [
-        'stdout' => trim($stdout),
-        'stderr' => trim($stderr),
+        'stdout' => trim($stdout === false ? '' : $stdout),
+        'stderr' => trim($stderr === false ? '' : $stderr),
     ];
 
     return true;
@@ -453,9 +480,11 @@ function inspectContainer(string $containerId): array
     return $data;
 }
 
-function checkApplicationHealth(string $environment): bool
-{
-    $url = FOUNDD_HEALTH_URLS[$environment] ?? null;
+function checkApplicationHealth(
+    string $environment,
+    array $founddHealthUrls
+): bool {
+    $url = $founddHealthUrls[$environment] ?? null;
 
     if ($url === null) {
         return false;
@@ -481,6 +510,17 @@ function checkApplicationHealth(string $environment): bool
         ) ||
         $exitCode !== 0
     ) {
+        fwrite(
+            STDERR,
+            sprintf(
+                "Application health check failed: url=%s exitCode=%d stderr=%s stdout=%s\n",
+                $url,
+                $exitCode,
+                trim($output['stderr'] ?? ''),
+                trim($output['stdout'] ?? '')
+            )
+        );
+
         return false;
     }
 
@@ -494,6 +534,7 @@ function checkApplicationHealth(string $environment): bool
     return
         ($response['status'] ?? null) === 'ok' &&
         ($response['app'] ?? null) === 'available';
+
 }
 
 function extractObservedState(array $inspect): array
@@ -549,6 +590,7 @@ function extractObservedState(array $inspect): array
 function waitForContainerHealthy(
     string $containerId,
     string $environment,
+    array $founddHealthUrls,
     int $timeoutSeconds = 60
 ): array {
     $deadline = time() + $timeoutSeconds;
@@ -564,7 +606,7 @@ function waitForContainerHealthy(
         $lastObserved = extractObservedState($inspect);
 
         if ($lastObserved['container_state'] === 'running') {
-            if (checkApplicationHealth($environment)) {
+            if (checkApplicationHealth($environment, $founddHealthUrls)) {
                 return [
                     ...$lastObserved,
                     'application_healthy' => true,
@@ -904,7 +946,7 @@ try {
 }
 
 try {
-   $observed = waitForContainerHealthy($containerId, $environment);
+   $observed = waitForContainerHealthy($containerId, $environment, $founddHealthUrls);
 } catch (Throwable $e) {
     failResult(
         $environment,

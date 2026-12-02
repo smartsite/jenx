@@ -79,6 +79,8 @@ function deploymentActionRunBridge(array $arguments): never
                 : 'The Jen-X deployment gateway failed.',
             500
         );
+        error_log('JENX BRIDGE RESPONSE: ' . $response);
+        error_log('JENX BRIDGE ARGUMENTS: ' . json_encode($arguments));
     }
 
     $stdout = $decoded['stdout'] ?? '';
@@ -117,6 +119,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $raw = file_get_contents('php://input');
+error_log(
+    'JENX deployment-action request: ' . $raw
+);
 
 if ($raw === false || trim($raw) === '') {
     deploymentActionFail(
